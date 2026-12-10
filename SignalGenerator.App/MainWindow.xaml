@@ -24,6 +24,8 @@
                                   SelectionChanged="SignalTypeComboBox_SelectionChanged"
                                   Margin="0,3,0,8"/>
 
+                <GroupBox Header="Общие параметры" Margin="3">
+                    <StackPanel Margin="8">
                         <TextBlock Text="Длительность (с)"/>
                         <TextBox x:Name="LengthBox" Text="2"/>
 
@@ -69,6 +71,49 @@
                     </StackPanel>
                 </GroupBox>
 
+                <GroupBox Header="Синусоида" Margin="3">
+                    <StackPanel Margin="8">
+                        <TextBlock Text="Период (с)"/>
+                        <TextBox x:Name="PeriodBox" Text="1"/>
+
+                        <TextBlock Text="Фаза (с)" Margin="0,5,0,0"/>
+                        <TextBox x:Name="PhaseBox" Text="0"/>
+
+                        <TextBlock Text="Амплитуда" Margin="0,5,0,0"/>
+                        <TextBox x:Name="AmplitudeBox" Text="1"/>
+
+                        <Button Content="Добавить синус"
+                                Click="Sin_Click"
+                                Margin="0,7,0,0"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Прямая" Margin="3">
+                    <StackPanel Margin="8">
+                        <TextBlock Text="Коэффициент k"/>
+                        <TextBox x:Name="KBox" Text="1"/>
+
+                        <TextBlock Text="Свободный член b"
+                                   Margin="0,5,0,0"/>
+                        <TextBox x:Name="BBox" Text="0"/>
+
+                        <Button Content="Добавить прямую"
+                                Click="Line_Click"
+                                Margin="0,7,0,0"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Белый шум" Margin="3">
+                    <StackPanel Margin="8">
+                        <TextBlock Text="Размах R"/>
+                        <TextBox x:Name="NoiseRangeBox" Text="1"/>
+
+                        <Button Content="Добавить шум"
+                                Click="Noise_Click"
+                                Margin="0,7,0,0"/>
+                    </StackPanel>
+                </GroupBox>
+
                 <GroupBox Header="Операции над сигналами" Margin="3">
                     <StackPanel Margin="8">
                         <Button Content="Суммировать все"
@@ -109,6 +154,21 @@
                                 Margin="0,3"/>
                     </StackPanel>
                 </GroupBox>
+
+
+                <GroupBox Header="Изменение частоты" Margin="5">
+                    <StackPanel Margin="5">
+                        <TextBlock Text="Новая частота (Гц)" />
+                        <TextBox x:Name="NewFrequencyBox"
+                 Text="200"
+                 Margin="0,3,0,5" />
+
+                        <Button Content="Изменить частоту"
+                Click="Resample_Click"
+                Margin="0,3" />
+                    </StackPanel>
+                </GroupBox>
+
 
                 <GroupBox Header="Фильтрация" Margin="3">
                     <StackPanel Margin="8">

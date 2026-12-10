@@ -1,4 +1,4 @@
-
+﻿
 using Microsoft.Win32;
 using SignalProcessing.Core;
 using System;
