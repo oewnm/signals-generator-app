@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.11.12315.225
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SignalGenerator.App", "SignalGenerator.App\SignalGenerator.App.csproj", "{018C2DF9-68C0-4B5D-BC14-6975605897D8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SignalProcessing.Core", "..\signals-core\SignalProcessing.Core\SignalProcessing.Core.csproj", "{B228FC01-1E49-40B7-A363-337127EC2AA7}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{018C2DF9-68C0-4B5D-BC14-6975605897D8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{018C2DF9-68C0-4B5D-BC14-6975605897D8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{018C2DF9-68C0-4B5D-BC14-6975605897D8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{018C2DF9-68C0-4B5D-BC14-6975605897D8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B228FC01-1E49-40B7-A363-337127EC2AA7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B228FC01-1E49-40B7-A363-337127EC2AA7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B228FC01-1E49-40B7-A363-337127EC2AA7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B228FC01-1E49-40B7-A363-337127EC2AA7}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {E8EF404B-BA5D-468C-ACA0-5A0E78D074E4}
+	EndGlobalSection
+EndGlobal
