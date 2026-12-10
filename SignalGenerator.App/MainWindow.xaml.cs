@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.Win32;
 using SignalProcessing.Core;
 using System;
@@ -11,6 +11,13 @@ using System.Windows.Controls;
 
 namespace SignalGenerator.App
 {
+    public enum SignalType
+    {
+        Sine,
+        Line,
+        Noise
+    }
+
     public partial class MainWindow : Window
     {
         private readonly List<SingleChannelSignal> _signals =
@@ -19,11 +26,11 @@ namespace SignalGenerator.App
         private readonly List<OutOfRangeEventArgs> _detectedRanges =
             new List<OutOfRangeEventArgs>();
 
-        private readonly Random _random = new Random();
-
         public MainWindow()
         {
             InitializeComponent();
+            SignalTypeComboBox.ItemsSource = Enum.GetValues(typeof(SignalType));
+            SignalTypeComboBox.SelectedIndex = 0;
         }
 
         #region Проверка входных данных
@@ -168,133 +175,144 @@ namespace SignalGenerator.App
 
         #region Генерация сигналов
 
-        // Генерация синусоиды
-
-        private void Sin_Click(object sender, RoutedEventArgs e)
+        private bool TryParseFloat(TextBox box, out float value, string message)
         {
-            double length;
-            int sampleRate;
-
-            if (!TryGetBaseParameters(
-                out length,
-                out sampleRate))
+            if (float.TryParse(
+                    box.Text,
+                    NumberStyles.Float,
+                    CultureInfo.InvariantCulture,
+                    out value) &&
+                !float.IsNaN(value) &&
+                !float.IsInfinity(value))
             {
-                return;
+                return true;
             }
 
-            double period;
-            double phase;
-            double amplitude;
-
-            if (!TryParseDouble(PeriodBox, out period, "Период") ||
-                !TryParseDouble(PhaseBox, out phase, "Фаза") ||
-                !TryParseDouble(AmplitudeBox, out amplitude, "Амплитуда"))
-            {
-                return;
-            }
-
-            if (period <= 0)
-            {
-                MessageBox.Show("Период должен быть больше нуля.");
-                return;
-            }
-
-            int count = (int)(length * sampleRate);
-            float[] values = new float[count];
-
-            for (int i = 0; i < count; i++)
-            {
-                double t = i / (double)sampleRate;
-
-                values[i] = (float)(
-                    amplitude *
-                    Math.Sin(2 * Math.PI * (t + phase) / period));
-            }
-
-            AddSignal(new SingleChannelSignal(
-                values,
-                sampleRate));
+            MessageBox.Show(message, "Ошибка ввода");
+            return false;
         }
 
-        // Генерация прямой
-
-        private void Line_Click(object sender, RoutedEventArgs e)
+        private bool TryGetSamplingParameters(out SamplingParameters sampling)
         {
-            double length;
-            int sampleRate;
+            sampling = null;
+            float duration;
+            float samplingRate;
 
-            if (!TryGetBaseParameters(
-                out length,
-                out sampleRate))
+            if (!TryParseFloat(LengthBox, out duration, "Некорректная длительность") ||
+                !TryParseFloat(SampleRateBox, out samplingRate, "Некорректная частота"))
             {
-                return;
+                return false;
             }
 
-            double k;
-            double b;
-
-            if (!TryParseDouble(KBox, out k, "Коэффициент k") ||
-                !TryParseDouble(BBox, out b, "Свободный член b"))
+            try
             {
-                return;
+                sampling = new SamplingParameters(samplingRate, duration);
+                return true;
             }
-
-            int count = (int)(length * sampleRate);
-            float[] values = new float[count];
-
-            for (int i = 0; i < count; i++)
+            catch (ArgumentOutOfRangeException)
             {
-                double x = i / (double)sampleRate;
-                values[i] = (float)(k * x + b);
+                MessageBox.Show("Частота и длительность должны быть положительными.", "Ошибка ввода");
+                return false;
             }
-
-            AddSignal(new SingleChannelSignal(
-                values,
-                sampleRate));
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не удалось создать параметры дискретизации: " + ex.Message);
+                return false;
+            }
         }
 
-        // Генерация белого шума
-
-        private void Noise_Click(object sender, RoutedEventArgs e)
+        private GeneratorParameters ReadParameters(SignalType type)
         {
-            double length;
-            int sampleRate;
+            float first;
+            float second;
+            float third;
 
-            if (!TryGetBaseParameters(
-                out length,
-                out sampleRate))
+            switch (type)
             {
+                case SignalType.Sine:
+                    if (!TryParseFloat(PeriodBox, out first, "Некорректный период") ||
+                        !TryParseFloat(PhaseBox, out second, "Некорректная фаза") ||
+                        !TryParseFloat(AmplitudeBox, out third, "Некорректная амплитуда"))
+                        return null;
+
+                    return new SineParameters
+                    {
+                        Period = first,
+                        Phase = second,
+                        Amplitude = third
+                    };
+
+                case SignalType.Line:
+                    if (!TryParseFloat(KBox, out first, "Некорректный коэффициент k") ||
+                        !TryParseFloat(BBox, out second, "Некорректный свободный член b"))
+                        return null;
+
+                    return new LineParameters { K = first, B = second };
+
+                case SignalType.Noise:
+                    if (!TryParseFloat(NoiseRangeBox, out first, "Некорректный размах шума"))
+                        return null;
+
+                    return new NoiseParameters { Range = first };
+
+                default:
+                    MessageBox.Show("Неизвестный тип сигнала.");
+                    return null;
+            }
+        }
+
+        private void SignalTypeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (SinePanel == null || LinePanel == null || NoisePanel == null ||
+                SignalTypeComboBox.SelectedItem == null)
+                return;
+
+            SinePanel.Visibility = Visibility.Collapsed;
+            LinePanel.Visibility = Visibility.Collapsed;
+            NoisePanel.Visibility = Visibility.Collapsed;
+
+            switch ((SignalType)SignalTypeComboBox.SelectedItem)
+            {
+                case SignalType.Sine:
+                    SinePanel.Visibility = Visibility.Visible;
+                    break;
+                case SignalType.Line:
+                    LinePanel.Visibility = Visibility.Visible;
+                    break;
+                case SignalType.Noise:
+                    NoisePanel.Visibility = Visibility.Visible;
+                    break;
+            }
+        }
+
+        private void Generate_Click(object sender, RoutedEventArgs e)
+        {
+            if (SignalTypeComboBox.SelectedItem == null)
+            {
+                MessageBox.Show("Выберите тип сигнала.");
                 return;
             }
 
-            double range;
-
-            if (!TryParseDouble(
-                NoiseRangeBox,
-                out range,
-                "Размах шума"))
-            {
+            SamplingParameters sampling;
+            if (!TryGetSamplingParameters(out sampling))
                 return;
-            }
 
-            if (range <= 0)
-            {
-                MessageBox.Show("Размах должен быть положительным.");
+            SignalType selectedType = (SignalType)SignalTypeComboBox.SelectedItem;
+            GeneratorParameters parameters = ReadParameters(selectedType);
+            if (parameters == null)
                 return;
-            }
 
-            int count = (int)(length * sampleRate);
-            float[] values = new float[count];
-
-            for (int i = 0; i < count; i++)
+            try
             {
-                values[i] = (float)(
-                    (_random.NextDouble() * 2 - 1) * range);
+                ISignalGenerator generator = SignalGeneratorFactory.Create(parameters);
+                SingleChannelSignal signal = generator.Generate(sampling);
+                AddSignal(signal);
             }
-
-            AddSignal(new SingleChannelSignal(
-                values,
-                sampleRate));
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка генерации сигнала: " + ex.Message,
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         #endregion
