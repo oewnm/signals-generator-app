@@ -16,6 +16,14 @@
 
             <StackPanel Margin="8">
 
+                <GroupBox Header="Генерация сигнала" Margin="3">
+                    <StackPanel Margin="8">
+
+                        <TextBlock Text="Тип сигнала"/>
+                        <ComboBox x:Name="SignalTypeComboBox"
+                                  SelectionChanged="SignalTypeComboBox_SelectionChanged"
+                                  Margin="0,3,0,8"/>
+
                 <GroupBox Header="Общие параметры" Margin="3">
                     <StackPanel Margin="8">
                         <TextBlock Text="Длительность (с)"/>
@@ -24,6 +32,42 @@
                         <TextBlock Text="Частота дискретизации (Гц)"
                                    Margin="0,7,0,0"/>
                         <TextBox x:Name="SampleRateBox" Text="100"/>
+
+                        <StackPanel x:Name="SinePanel"
+                                    Visibility="Visible"
+                                    Margin="0,10,0,0">
+                            <TextBlock Text="Период (с)"/>
+                            <TextBox x:Name="PeriodBox" Text="1"/>
+
+                            <TextBlock Text="Фаза (с)" Margin="0,5,0,0"/>
+                            <TextBox x:Name="PhaseBox" Text="0"/>
+
+                            <TextBlock Text="Амплитуда" Margin="0,5,0,0"/>
+                            <TextBox x:Name="AmplitudeBox" Text="1"/>
+                        </StackPanel>
+
+                        <StackPanel x:Name="LinePanel"
+                                    Visibility="Collapsed"
+                                    Margin="0,10,0,0">
+                            <TextBlock Text="Коэффициент k"/>
+                            <TextBox x:Name="KBox" Text="1"/>
+
+                            <TextBlock Text="Свободный член b"
+                                       Margin="0,5,0,0"/>
+                            <TextBox x:Name="BBox" Text="0"/>
+                        </StackPanel>
+
+                        <StackPanel x:Name="NoisePanel"
+                                    Visibility="Collapsed"
+                                    Margin="0,10,0,0">
+                            <TextBlock Text="Размах R"/>
+                            <TextBox x:Name="NoiseRangeBox" Text="1"/>
+                        </StackPanel>
+
+                        <Button Content="Сгенерировать"
+                                Click="Generate_Click"
+                                Margin="0,10,0,0"/>
+
                     </StackPanel>
                 </GroupBox>
 
@@ -95,6 +139,19 @@
                         <Button Content="Сбросить всё"
                                 Click="Reset_Click"
                                 Margin="2"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Изменение частоты" Margin="5">
+                    <StackPanel Margin="5">
+                        <TextBlock Text="Новая частота (Гц)"/>
+                        <TextBox x:Name="NewFrequencyBox"
+                                 Text="200"
+                                 Margin="0,3,0,5"/>
+
+                        <Button Content="Изменить частоту"
+                                Click="Resample_Click"
+                                Margin="0,3"/>
                     </StackPanel>
                 </GroupBox>
 
