@@ -1,5 +1,4 @@
-﻿
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using SignalProcessing.Core;
 using System;
 using System.Collections.Generic;
@@ -8,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using SignalGenerator.App.Rendering;
 
 namespace SignalGenerator.App
 {
@@ -26,9 +26,22 @@ namespace SignalGenerator.App
         private readonly List<OutOfRangeEventArgs> _detectedRanges =
             new List<OutOfRangeEventArgs>();
 
+        private readonly ThresholdAnalyzer _analyzer =
+            new ThresholdAnalyzer();
+
+        private SignalMarkerRenderer _markerRenderer;
+
+        private SignalAnalysisResult _analysisResult;
+
         public MainWindow()
         {
             InitializeComponent();
+
+            _markerRenderer = new SignalMarkerRenderer(WpfPlot1.Plot);
+
+            _analyzer.MarkerDetected += ShowMarker;
+            _analyzer.MarkerDetected += AppendMarkerRow;
+
             SignalTypeComboBox.ItemsSource = Enum.GetValues(typeof(SignalType));
             SignalTypeComboBox.SelectedIndex = 0;
         }
@@ -109,20 +122,123 @@ namespace SignalGenerator.App
 
         #endregion
 
+        #region Анализ пересечений порога
+
+        private void FindCrossings_Click(object sender, RoutedEventArgs e)
+        {
+            if (_signals.Count == 0)
+            {
+                MessageBox.Show("Сначала создайте или загрузите сигнал.");
+                return;
+            }
+
+            float threshold;
+
+            if (!TryParseFloat(
+                ThresholdTextBox,
+                out threshold,
+                "Введите корректное значение порога"))
+            {
+                return;
+            }
+
+            try
+            {
+                ClearAnalysis();
+
+                SingleChannelSignal signal = _signals.Last();
+
+                _analysisResult = _analyzer.Analyze(signal, threshold);
+
+                WpfPlot1.Refresh();
+            }
+            catch (Exception ex)
+            {
+                ClearAnalysis();
+                MessageBox.Show(
+                    "Ошибка анализа пересечений: " + ex.Message,
+                    "Ошибка",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+        private void ClearMarkers_Click(object sender, RoutedEventArgs e)
+        {
+            _markerRenderer.ClearMarkers();
+
+            MarkerListBox.Items.Clear();
+            SummaryTextBlock.Text = "Найдено пересечений: 0";
+            _analysisResult = null;
+
+            WpfPlot1.Refresh();
+        }
+
+        #endregion
+
+        private void ClearAnalysis()
+        {
+            if (_markerRenderer != null)
+                _markerRenderer.ClearMarkers();
+
+            if (MarkerListBox != null)
+                MarkerListBox.Items.Clear();
+
+            if (SummaryTextBlock != null)
+                SummaryTextBlock.Text = "Найдено пересечений: 0";
+
+            _analysisResult = null;
+        }
+
+        #region Обработчики обнаружения маркеров
+
+        private void ShowMarker(object sender, MarkerDetectedEventArgs e)
+        {
+            _markerRenderer.AddMarker(
+                e.Time,
+                e.Value,
+                e.Marker.Direction);
+        }
+
+        private void AppendMarkerRow(object sender, MarkerDetectedEventArgs e)
+        {
+            string direction = e.Marker.Direction == CrossingDirection.Up
+                ? "Вверх"
+                : "Вниз";
+
+            MarkerListBox.Items.Add(
+                "Индекс: " + e.Marker.SampleIndex +
+                " | Время: " + e.Time.ToString("F3", CultureInfo.InvariantCulture) +
+                " с | Значение: " + e.Value.ToString("F3", CultureInfo.InvariantCulture) +
+                " | " + direction);
+
+            SummaryTextBlock.Text =
+                "Найдено пересечений: " + MarkerListBox.Items.Count;
+        }
+
+        #endregion
+
         #region Работа с сигналами и графиком
 
         private void AddSignal(SingleChannelSignal signal)
         {
+            ClearAnalysis();
+
             _signals.Add(signal);
             _detectedRanges.Clear();
 
             RedrawPlot();
         }
 
+
         private void RedrawPlot()
         {
+            if (_markerRenderer != null)
+                _markerRenderer.ClearMarkers();
+
             WpfPlot1.Plot.Clear();
 
+            // Добавляем сигналы на график.
             foreach (SingleChannelSignal signal in _signals)
             {
                 double[] values = signal.Data
@@ -158,6 +274,7 @@ namespace SignalGenerator.App
                 yMax += padding;
             }
 
+            // Добавляем разметку выхода за диапазон.
             foreach (OutOfRangeEventArgs range in _detectedRanges)
             {
                 WpfPlot1.Plot.AddRectangle(
@@ -167,9 +284,26 @@ namespace SignalGenerator.App
                     yMax);
             }
 
+            // Восстанавливаем маркеры после перерисовки графика.
+            if (_analysisResult != null && _markerRenderer != null)
+            {
+                foreach (SignalMarker marker in _analysisResult.Markers)
+                {
+                    MarkerDetectedEventArgs args =
+                        new MarkerDetectedEventArgs(_analysisResult.Signal, marker);
+
+                    _markerRenderer.AddMarker(
+                        args.Time,
+                        args.Value,
+                        marker.Direction);
+                }
+            }
+
             WpfPlot1.Plot.AxisAuto();
             WpfPlot1.Refresh();
         }
+
+
 
         #endregion
 
@@ -381,6 +515,7 @@ namespace SignalGenerator.App
         {
             if (_signals.Count == 0)
                 return;
+            ClearAnalysis();
 
             _signals.RemoveAt(_signals.Count - 1);
             _detectedRanges.Clear();
@@ -390,6 +525,7 @@ namespace SignalGenerator.App
 
         private void Reset_Click(object sender, RoutedEventArgs e)
         {
+            ClearAnalysis();
             _signals.Clear();
             _detectedRanges.Clear();
 
@@ -815,6 +951,7 @@ namespace SignalGenerator.App
             }
 
             float newFrequency;
+            ClearAnalysis();
 
             if (!float.TryParse(
                 NewFrequencyBox.Text,
